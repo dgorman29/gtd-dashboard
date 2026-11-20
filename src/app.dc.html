@@ -701,7 +701,7 @@ a:hover{color:var(--color-accent)}
             <div draggable="{{ true }}" sc-camel-on-drag-start="{{ a.onDragStart }}" sc-camel-on-drag-over="{{ a.onDragOver }}" sc-camel-on-drop="{{ a.onDrop }}" sc-camel-on-drag-end="{{ a.onDragEnd }}" style="display:flex;flex-direction:column;gap:11px;background:var(--color-neutral-100);border:1px solid {{ a.edge }};border-radius:5px;padding:15px 17px;box-shadow:var(--shadow-sm);cursor:grab;opacity:{{ a.opacity }}" style-hover="box-shadow:var(--shadow-md)">
               <div style="display:flex;gap:11px;align-items:flex-start">
                 <button sc-camel-on-click="{{ a.onToggle }}" style="width:23px;height:23px;flex:none;margin-top:1px;border-radius:3px;cursor:pointer;font-family:var(--font-body);border:2px solid {{ a.cbEdge }};background:{{ a.cbBg }};color:{{ a.cbInk }};font-size:13px;line-height:1;display:grid;place-items:center">✓</button>
-                <div style="flex:1;min-width:0;font-size:15px;line-height:1.42;font-weight:600;overflow-wrap:anywhere">{{ a.text }}</div>
+                <div sc-camel-on-click="{{ a.onEdit }}" title="Click to edit" style="flex:1;min-width:0;font-size:15px;line-height:1.42;font-weight:600;overflow-wrap:anywhere;cursor:pointer" style-hover="color:var(--color-accent-700)">{{ a.text }}</div>
                 <button sc-camel-on-click="{{ a.onDelete }}" title="Delete" style="border:none;background:transparent;color:var(--color-neutral-500);cursor:pointer;font-family:var(--font-body);font-size:13px;padding:2px 4px" style-hover="color:var(--color-accent-700)">✕</button>
               </div>
               <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
@@ -898,7 +898,7 @@ a:hover{color:var(--color-accent)}
               <div draggable="{{ true }}" sc-camel-on-drag-start="{{ a.onDragStart }}" sc-camel-on-drag-over="{{ a.onDragOver }}" sc-camel-on-drop="{{ a.onDrop }}" sc-camel-on-drag-end="{{ a.onDragEnd }}" style="display:flex;flex-direction:column;gap:11px;background:var(--color-neutral-100);border:1px solid {{ a.edge }};border-radius:5px;padding:15px 17px;box-shadow:var(--shadow-sm);cursor:grab;opacity:{{ a.opacity }}" style-hover="box-shadow:var(--shadow-md)">
                 <div style="display:flex;gap:11px;align-items:flex-start">
                   <button sc-camel-on-click="{{ a.onToggle }}" style="width:23px;height:23px;flex:none;margin-top:1px;border-radius:3px;cursor:pointer;font-family:var(--font-body);border:2px solid {{ a.cbEdge }};background:{{ a.cbBg }};color:{{ a.cbInk }};font-size:13px;line-height:1;display:grid;place-items:center">✓</button>
-                  <div style="flex:1;min-width:0;font-size:15px;line-height:1.42;font-weight:600;overflow-wrap:anywhere">{{ a.text }}</div>
+                  <div sc-camel-on-click="{{ a.onEdit }}" title="Click to edit" style="flex:1;min-width:0;font-size:15px;line-height:1.42;font-weight:600;overflow-wrap:anywhere;cursor:pointer" style-hover="color:var(--color-accent-700)">{{ a.text }}</div>
                   <button sc-camel-on-click="{{ a.onDelete }}" style="border:none;background:transparent;color:var(--color-neutral-500);cursor:pointer;font-family:var(--font-body);font-size:13px;padding:2px 4px" style-hover="color:var(--color-accent-700)">✕</button>
                 </div>
                 <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
@@ -1965,6 +1965,44 @@ class Component extends DCLogic {
         var st = self.fv('fPstatus', 'active'), out = (self.fv('fPout', '') || '').trim();
         self.commit(function (S) { S.projects.unshift({ id: self.nid(), title: t, status: st, outcome: out, created: self.nowIso(), done: false }); }, { openForm: null, form: {} });
       };
+    } else if (k === 'editNA') {
+      var eid = this.state.form.fEaid, ea = this.byId('nextActions', eid);
+      if (!ea) return { visible: false, fields: [] };
+      var cat = this.fv('fEcat', 'na');
+      var ctxs = this.ctxOpts();
+      if (ea.context && this.state.S.settings.contexts.indexOf(ea.context) < 0) ctxs.push({ value: ea.context, label: ea.context });
+      f.title = 'Edit next action';
+      f.submitLabel = cat === 'na' ? 'Save' : cat === 'wf' ? 'Move to Waiting for' : cat === 'sm' ? 'Move to Someday / maybe' : 'Move to Reference';
+      f.fields = [
+        this.field('fEtext', cat === 'wf' ? 'What you’re waiting on' : 'Description', ea.text, { placeholder: 'The physical next action…' }),
+        this.field('fEcat', 'Category', 'na', { kind: 'select', options: [{ value: 'na', label: 'Next action' }, { value: 'wf', label: 'Waiting for' }, { value: 'sm', label: 'Someday / maybe' }, { value: 'ref', label: 'Reference' }] })
+      ];
+      if (cat === 'na') {
+        var eProj = [{ value: '', label: '— no project —' }].concat(this.state.S.projects.filter(function (p) { return !p.done || p.id === ea.projectId; }).map(function (p) { return { value: String(p.id), label: p.title }; }));
+        f.fields.push(this.field('fEctx', 'Context', ea.context, { kind: 'select', options: ctxs }));
+        f.fields.push(this.field('fEproj', 'Project', ea.projectId ? String(ea.projectId) : '', { kind: 'select', options: eProj }));
+      } else if (cat === 'wf') {
+        f.fields.push(this.field('fEwho', 'Who', '', { placeholder: 'Name' }));
+      }
+      f.onSubmit = function () {
+        var t = (self.fv('fEtext', ea.text) || '').trim();
+        if (!t) return;
+        var c = self.fv('fEcat', 'na');
+        if (c === 'wf' && !(self.fv('fEwho', '') || '').trim()) return;
+        self.commit(function (S) {
+          var a = S.nextActions.find(function (x) { return x.id === eid; });
+          if (!a) return;
+          if (c === 'na') {
+            var pid = self.fv('fEproj', a.projectId ? String(a.projectId) : '');
+            a.text = t; a.context = self.fv('fEctx', a.context); a.projectId = pid ? +pid : null;
+            return;
+          }
+          S.nextActions = S.nextActions.filter(function (x) { return x.id !== eid; });
+          if (c === 'wf') S.waitingFor.unshift({ id: self.nid(), who: self.fv('fEwho', '').trim(), what: t, delegated: self.nowIso(), done: false });
+          if (c === 'sm') S.somedayMaybe.unshift({ id: self.nid(), text: t, created: self.nowIso() });
+          if (c === 'ref') S.reference.unshift({ id: self.nid(), text: t, created: self.nowIso() });
+        }, { openForm: null, form: {} });
+      };
     } else if (k === 'promote') {
       var aid = this.state.form.fPRaid, src = this.byId('nextActions', aid);
       if (!src) return { visible: false, fields: [] };
@@ -2057,6 +2095,10 @@ class Component extends DCLogic {
       cbEdge: a.done ? 'var(--color-accent-2-600)' : 'var(--color-neutral-400)',
       cbBg: a.done ? 'var(--color-accent-2-500)' : 'transparent',
       cbInk: a.done ? 'var(--color-bg)' : 'transparent',
+      onEdit: function () {
+        self.setState({ openForm: 'editNA', form: { fEaid: a.id } });
+        if (typeof window !== 'undefined') window.scrollTo(0, 0);
+      },
       canPromote: !a.done && !a.projectId,
       onPromote: function () {
         self.setState({ openForm: 'promote', form: { fPRaid: a.id } });
