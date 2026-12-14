@@ -1,5 +1,7 @@
-// Renders the app icon (the loading-screen logo: a green circle with three
-// waves on the sand background) to the PNGs the web app manifest points at.
+// Renders the app icon (the "still horizon" logo: a terracotta sun setting
+// over three sage water lines on the sand background) to the PNGs the web
+// app manifest points at. The header mark in src/app.dc.html and the loading
+// screen in index.html draw the same shapes.
 //
 //   node scripts/make-icons.js
 //
@@ -10,60 +12,32 @@ var path = require('path');
 var zlib = require('zlib');
 
 var BG = [0xf5, 0xea, 0xd8];
-var CIRCLE = [0x7a, 0x8a, 0x5e];
-var WAVE = BG;
+var SUN = [0xc6, 0x71, 0x39];
+var WATER = [0x7a, 0x8a, 0x5e];
 
-// Geometry in the logo's own 200x200 space (matches the SVG in index.html).
-// Each wave is "M74 y q13-11 26 0 t26 0": two quadratic segments.
-function waveSegments(y) {
-  return [
-    [[74, y], [87, y - 11], [100, y]],
-    [[100, y], [113, y + 11], [126, y]]
-  ];
-}
-var WAVES = [
-  { y: 84, alpha: 0.6 },
-  { y: 104, alpha: 1 },
-  { y: 124, alpha: 0.6 }
-].map(function (w) {
-  var pts = [];
-  waveSegments(w.y).forEach(function (s, i) {
-    for (var k = i ? 1 : 0; k <= 24; k++) {
-      var t = k / 24, u = 1 - t;
-      pts.push([
-        u * u * s[0][0] + 2 * u * t * s[1][0] + t * t * s[2][0],
-        u * u * s[0][1] + 2 * u * t * s[1][1] + t * t * s[2][1]
-      ]);
-    }
-  });
-  return { pts: pts, alpha: w.alpha };
-});
+// Geometry in the logo's own 100x100 space (matches the header SVG):
+// sun = half disc "M29 46a21 21 0 0 1 42 0z", lines = round-capped strokes.
+var SUN_C = [50, 46], SUN_R = 21;
+var LINE_HALF = 2.75;
+var LINES = [
+  { x0: 20, x1: 80, y: 55, alpha: 1 },
+  { x0: 31, x1: 69, y: 65, alpha: 0.7 },
+  { x0: 42, x1: 58, y: 75, alpha: 0.45 }
+];
 
-function distToPolyline(x, y, pts) {
-  var best = Infinity;
-  for (var i = 1; i < pts.length; i++) {
-    var ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0], by = pts[i][1];
-    var dx = bx - ax, dy = by - ay;
-    var t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
-    t = Math.max(0, Math.min(1, t));
-    var ex = ax + t * dx - x, ey = ay + t * dy - y;
-    best = Math.min(best, ex * ex + ey * ey);
-  }
-  return Math.sqrt(best);
+function mix(c, over, alpha) {
+  return c.map(function (v, i) { return v * (1 - alpha) + over[i] * alpha; });
 }
 
-// Color of one sample point in logo space.
+// Color of one sample point in logo space. The mark spans roughly x 17-83,
+// y 25-78, inside the maskable safe zone (a centred circle of radius 40).
 function sample(x, y) {
   var c = BG.slice();
-  var r = Math.hypot(x - 100, y - 100);
-  if (r <= 52) {
-    c = CIRCLE.slice();
-    WAVES.forEach(function (w) {
-      if (distToPolyline(x, y, w.pts) <= 3.5) {
-        for (var i = 0; i < 3; i++) c[i] = c[i] * (1 - w.alpha) + WAVE[i] * w.alpha;
-      }
-    });
-  }
+  if (y <= SUN_C[1] && Math.hypot(x - SUN_C[0], y - SUN_C[1]) <= SUN_R) c = SUN.slice();
+  LINES.forEach(function (l) {
+    var dx = Math.max(l.x0 - x, 0, x - l.x1);
+    if (Math.hypot(dx, y - l.y) <= LINE_HALF) c = mix(c, WATER, l.alpha);
+  });
   return c;
 }
 
@@ -74,7 +48,7 @@ function render(size) {
       var acc = [0, 0, 0];
       for (var sy = 0; sy < SS; sy++) {
         for (var sx = 0; sx < SS; sx++) {
-          var c = sample((x + (sx + 0.5) / SS) * 200 / size, (y + (sy + 0.5) / SS) * 200 / size);
+          var c = sample((x + (sx + 0.5) / SS) * 100 / size, (y + (sy + 0.5) / SS) * 100 / size);
           acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2];
         }
       }
@@ -117,8 +91,8 @@ function png(size, rgb) {
   ]);
 }
 
-// The circle sits well inside the maskable safe zone, so one image serves
-// both the "any" and "maskable" purposes.
+// The background is full bleed and the mark sits inside the maskable safe
+// zone, so one image serves both the "any" and "maskable" purposes.
 var out = path.join(__dirname, '..', 'icons');
 fs.mkdirSync(out, { recursive: true });
 [192, 512].forEach(function (size) {

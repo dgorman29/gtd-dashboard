@@ -519,6 +519,9 @@ a:hover{color:var(--color-accent)}
 
 /* ---------- phone layout (bottom tab bar, single column, full-screen sheets) ---------- */
 .tabbar,.more-sheet,.more-backdrop{display:none}
+/* logo: the "still horizon" mark; scripts/make-icons.js draws the same shapes.
+   view%42ox is viewBox URL-encoded: the runtime rewrites a literal viewBox. */
+.brand-mark{width:38px;height:38px;flex:none;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view%42ox='0 0 100 100'><rect x='1' y='1' width='98' height='98' rx='21' fill='%23f5ead8' stroke='%23201e1d' stroke-opacity='.12' stroke-width='2'/><path d='M29 46a21 21 0 0 1 42 0z' fill='%23c67139'/><g stroke='%237a8a5e' stroke-width='5.5' stroke-linecap='round'><path d='M20 55h60'/><path d='M31 65h38' opacity='.7'/><path d='M42 75h16' opacity='.45'/></g></svg>") center/contain no-repeat}
 .tab-ico{display:block;width:24px;height:24px;flex:none;background:currentColor;-webkit-mask:var(--ico) center/24px no-repeat;mask:var(--ico) center/24px no-repeat}
 [data-ico=engage]{--ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='3.5'/></svg>")}
 [data-ico=inbox]{--ico:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 13.5h5l1.5 3h4l1.5-3h5'/><path d='M6 5h12l2.5 8.5V19h-17v-5.5z'/></svg>")}
@@ -576,7 +579,7 @@ a:hover{color:var(--color-accent)}
 
   <div class="app-header" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px">
     <div style="display:flex;align-items:center;gap:11px">
-      <div style="width:38px;height:38px;border-radius:7px;background:var(--color-accent-2-500)"></div>
+      <div class="brand-mark" role="img" aria-label="Mind Like Water logo"></div>
       <div>
         <div style="font-family:var(--font-heading);font-weight:600;font-size:23px;line-height:1.05">Mind Like Water</div>
         <div style="font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--color-neutral-700)">{{ todayLine }}</div>
